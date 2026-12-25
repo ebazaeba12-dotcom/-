@@ -87,10 +87,12 @@
   </div>
 
   <script>
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.ready();
-      window.Telegram.WebApp.expand();
-    }
+    try {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+      }
+    } catch (e) {}
 
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
@@ -98,38 +100,283 @@
     const glowCtx = glowCanvas.getContext("2d");
     const codeLines = document.getElementById("codeLines");
 
-    // Повторяющаяся строка внутри лепестков (как на примере)
     const PHRASE = "я*тебя*для*тебя*";
 
     const CODE_BLOCKS = [
       [
-        [14, `<span class="kw">def</span> <span class="fn">shade</span>(normal, light=(<span class="op">-</span><span class="num">0.45</span>, <span class="op">-</span><span class="num">0.70</span>, <span class="num">0.55</span>)):`],
-        [15, `    diffuse <span class="op">=</span> <span class="fn">max</span>(<span class="num">0.0</span>, <span class="fn">dot</span>(normal, light))`],
-        [16, `    rim <span class="op">=</span> (<span class="num">1</span> <span class="op">-</span> <span class="fn">abs</span>(normal.y)) <span class="op">**</span> <span class="num">2</span> <span class="op">*</span> <span class="num">0.35</span>`],
-        [17, `    <span class="kw">return</span> <span class="num">0.10</span> <span class="op">+</span> <span class="num">0.78</span> <span class="op">*</span> diffuse <span class="op">+</span> rim`],
-        [18, ``]
+        [14, '<span class="kw">def</span> <span class="fn">shade</span>(normal, light=(<span class="op">-</span><span class="num">0.45</span>, <span class="op">-</span><span class="num">0.70</span>, <span class="num">0.55</span>)):'],
+        [15, '    diffuse <span class="op">=</span> <span class="fn">max</span>(<span class="num">0.0</span>, <span class="fn">dot</span>(normal, light))'],
+        [16, '    rim <span class="op">=</span> (<span class="num">1</span> <span class="op">-</span> <span class="fn">abs</span>(normal.y)) <span class="op">**</span> <span class="num">2</span> <span class="op">*</span> <span class="num">0.35</span>'],
+        [17, '    <span class="kw">return</span> <span class="num">0.10</span> <span class="op">+</span> <span class="num">0.78</span> <span class="op">*</span> diffuse <span class="op">+</span> rim'],
+        [18, '']
       ],
       [
-        [9,  `<span class="kw">def</span> <span class="fn">petal</span>(layer, i, u, v, bloom):`],
-        [10, `    k, radius, cup <span class="op">=</span> ROSE_LAYERS[layer]`],
-        [11, `    theta <span class="op">=</span> <span class="num">2</span> <span class="op">*</span> math.pi <span class="op">*</span> i <span class="op">/</span> k <span class="op">+</span> layer <span class="op">*</span> <span class="num">0.52</span>`],
-        [12, `    open_k <span class="op">=</span> <span class="fn">mix</span>(<span class="num">0.2</span>, <span class="num">1.0</span>, <span class="fn">ease</span>(bloom))`],
-        [13, `    <span class="kw">return</span> <span class="fn">rotate_y</span>(theta, <span class="fn">surface</span>(u, v, radius, cup, open_k))`]
+        [9,  '<span class="kw">def</span> <span class="fn">petal</span>(layer, i, u, v, bloom):'],
+        [10, '    k, radius, cup <span class="op">=</span> ROSE_LAYERS[layer]'],
+        [11, '    theta <span class="op">=</span> <span class="num">2</span> <span class="op">*</span> math.pi <span class="op">*</span> i <span class="op">/</span> k <span class="op">+</span> layer <span class="op">*</span> <span class="num">0.52</span>'],
+        [12, '    open_k <span class="op">=</span> <span class="fn">mix</span>(<span class="num">0.2</span>, <span class="num">1.0</span>, <span class="fn">ease</span>(bloom))'],
+        [13, '    <span class="kw">return</span> <span class="fn">rotate_y</span>(theta, <span class="fn">surface</span>(u, v, radius, cup, open_k))']
       ],
       [
-        [20, `<span class="kw">def</span> <span class="fn">render</span>(screen, t):`],
-        [21, `    bloom <span class="op">=</span> <span class="fn">ease</span>((t <span class="op">-</span> <span class="num">0.4</span>) <span class="op">/</span> <span class="num">3.8</span>)`],
-        [22, `    <span class="kw">for</span> cell <span class="kw">in</span> <span class="fn">rose_cells</span>(bloom, yaw<span class="op">=</span>t <span class="op">*</span> <span class="num">0.35</span>):`],
-        [23, `        ch <span class="op">=</span> PHRASE[cell.col <span class="op">%</span> <span class="fn">len</span>(PHRASE)]`],
-        [24, `        screen.<span class="fn">put</span>(cell.row, cell.col, ch, <span class="fn">rose_color</span>(cell.light))`]
+        [20, '<span class="kw">def</span> <span class="fn">render</span>(screen, t):'],
+        [21, '    bloom <span class="op">=</span> <span class="fn">ease</span>((t <span class="op">-</span> <span class="num">0.4</span>) <span class="op">/</span> <span class="num">3.8</span>)'],
+        [22, '    <span class="kw">for</span> cell <span class="kw">in</span> <span class="fn">rose_cells</span>(bloom, yaw<span class="op">=</span>t <span class="op">*</span> <span class="num">0.35</span>):'],
+        [23, '        ch <span class="op">=</span> PHRASE[cell.col <span class="op">%</span> <span class="fn">len</span>(PHRASE)]'],
+        [24, '        screen.<span class="fn">put</span>(cell.row, cell.col, ch, <span class="fn">rose_color</span>(cell.light))']
       ]
     ];
 
     let W = 0, H = 0, dpr = 1;
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
-      canvas.width = Math.floor(W * dpr);
-      canvas.height = Math.floor(H * dpr);
-      glowCanvas
+      W = Math.max(1, window.innerWidth);
+      H = Math.max(1, window.innerHeight);
+      canvas.width = Math.max(1, Math.floor(W * dpr));
+      canvas.height = Math.max(1, Math.floor(H * dpr));
+      glowCanvas.width = Math.max(1, Math.floor(W * 0.5 * dpr));
+      glowCanvas.height = Math.max(1, Math.floor(H * 0.5 * dpr));
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+    function mix(a, b, t) { return a + (b - a) * t; }
+    function ease(x) {
+      const c = clamp(x, 0, 1);
+      return 1 - Math.pow(1 - c, 3);
+    }
+    function normalize(v) {
+      const l = Math.hypot(v[0], v[1], v[2]) || 1;
+      return [v[0] / l, v[1] / l, v[2] / l];
+    }
+    function dot(a, b) {
+      return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    }
+
+    const ROSE_LAYERS = [
+      { petals: 3, len: 0.42, width: 0.36, tiltMin: 0.12, tiltMax: 0.42, lift: 0.36 },
+      { petals: 4, len: 0.66, width: 0.54, tiltMin: 0.18, tiltMax: 0.68, lift: 0.24 },
+      { petals: 5, len: 0.92, width: 0.72, tiltMin: 0.25, tiltMax: 0.94, lift: 0.10 },
+      { petals: 6, len: 1.16, width: 0.88, tiltMin: 0.30, tiltMax: 1.18, lift: -0.05 },
+      { petals: 7, len: 1.38, width: 1.02, tiltMin: 0.35, tiltMax: 1.38, lift: -0.20 }
+    ];
+
+    function rosePetalPoint(layerIdx, pIdx, u, v, bloom, yaw) {
+      const L = ROSE_LAYERS[layerIdx];
+      const b = ease(bloom);
+      const baseAngle = (2 * Math.PI * pIdx) / L.petals + layerIdx * 0.62 + u * 0.38 * b;
+
+      const rGrow = mix(0.22, 1.0, b);
+      const tilt = mix(L.tiltMin, L.tiltMax, b);
+
+      const wEnv = Math.pow(Math.sin(Math.PI * clamp(0.15 + 0.85 * u, 0.04, 0.99)), 0.62);
+      const halfW = L.width * rGrow * wEnv;
+
+      const cupCurve = (v * v) * 0.26 * (0.3 + 0.7 * u) * L.len * rGrow;
+      const lipCurl = Math.pow(clamp((u - 0.68) / 0.32, 0, 1), 1.8) * 0.24 * L.len * b;
+
+      const rad = u * L.len * rGrow * Math.sin(tilt) + lipCurl * 0.65;
+      const yLocal =
+        L.lift * (1 - 0.5 * u) -
+        u * L.len * rGrow * Math.cos(tilt) * 0.68 +
+        cupCurve -
+        lipCurl * 0.45;
+
+      const xLocal = v * halfW;
+
+      const ca = Math.cos(baseAngle), sa = Math.sin(baseAngle);
+      const x = xLocal * ca + rad * sa;
+      const z = -xLocal * sa + rad * ca;
+      const y = yLocal;
+
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const xr = x * cy + z * sy;
+      const zr = -x * sy + z * cy;
+
+      const pitch = 0.72;
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const yr = y * cp - zr * sp;
+      const zr2 = y * sp + zr * cp;
+
+      const scale = Math.min(W, H) * 0.44 / Math.max(0.8, 2.75 + zr2);
+      const sx = W * 0.5 + xr * scale;
+      const sy = H * 0.39 + yr * scale;
+
+      const n = normalize([
+        (xLocal * 0.75 + rad * 0.5) * ca + (rad * 0.7 - xLocal * 0.4) * sa,
+        -0.72 + cupCurve * 1.6,
+        -(xLocal * 0.75 + rad * 0.5) * sa + (rad * 0.7 - xLocal * 0.4) * ca
+      ]);
+
+      const edgeRim = Math.max(Math.abs(v) * 0.75, u > 0.78 ? (u - 0.78) / 0.22 : 0);
+
+      return { sx, sy, depth: zr2, normal: n, edgeRim: clamp(edgeRim, 0, 1) };
+    }
+
+    const LIGHT = normalize([-0.45, -0.70, 0.55]);
+
+    function roseColor(intensity, edgeRim) {
+      const val = clamp(intensity + edgeRim * 0.28, 0, 1.35);
+      if (val < 0.42) {
+        const k = val / 0.42;
+        return [
+          Math.round(mix(52, 168, k)),
+          Math.round(mix(4, 16, k)),
+          Math.round(mix(12, 34, k))
+        ];
+      }
+      if (val < 0.92) {
+        const k = (val - 0.42) / 0.50;
+        return [
+          Math.round(mix(168, 255, k)),
+          Math.round(mix(16, 62, k)),
+          Math.round(mix(34, 96, k))
+        ];
+      }
+      const k = clamp((val - 0.92) / 0.43, 0, 1);
+      return [
+        255,
+        Math.round(mix(62, 195, k)),
+        Math.round(mix(96, 210, k))
+      ];
+    }
+
+    let lastBlock = -1;
+    let dissolveParticles = null;
+    const t0 = performance.now();
+
+    function renderCodeBlock(idx) {
+      const rows = CODE_BLOCKS[idx];
+      codeLines.innerHTML = rows
+        .map(([ln, html]) => `<div class="code-row"><span class="ln">${ln}</span><span>${html}</span></div>`)
+        .join("");
+    }
+
+    renderCodeBlock(0);
+
+    function frame(now) {
+      const t = ((now - t0) / 1000) % 16;
+
+      const blockIdx = Math.floor(t / 5.33) % CODE_BLOCKS.length;
+      if (blockIdx !== lastBlock) {
+        lastBlock = blockIdx;
+        renderCodeBlock(blockIdx);
+      }
+
+      if (t < 0.25) {
+        dissolveParticles = null;
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#040102";
+      ctx.fillRect(0, 0, W, H);
+
+      const cw = 8.5;
+      const ch = 10.5;
+      const bloom = ease((t - 0.4) / 3.8);
+      const yaw = t * 0.32;
+
+      const pts = [];
+      for (let l = 0; l < ROSE_LAYERS.length; l++) {
+        const L = ROSE_LAYERS[l];
+        for (let p = 0; p < L.petals; p++) {
+          for (let iu = 0; iu < 18; iu++) {
+            const u = iu / 17;
+            for (let iv = 0; iv < 15; iv++) {
+              const v = (iv / 14) * 2 - 1;
+              const pt = rosePetalPoint(l, p, u, v, bloom, yaw);
+              const diffuse = Math.max(0.0, dot(pt.normal, LIGHT));
+              const rim = Math.pow(1 - Math.abs(pt.normal[1]), 2) * 0.35 + pt.edgeRim * 0.32;
+              const lightVal = (0.10 + 0.78 * diffuse + rim) * (0.5 + 0.5 * bloom);
+              pts.push({
+                sx: pt.sx,
+                sy: pt.sy,
+                depth: pt.depth,
+                rgb: roseColor(lightVal, pt.edgeRim),
+                lightVal
+              });
+            }
+          }
+        }
+      }
+
+      pts.sort((a, b) => b.depth - a.depth);
+
+      const cellMap = new Map();
+      for (const p of pts) {
+        const gx = Math.floor(p.sx / cw);
+        const gy = Math.floor(p.sy / ch);
+        if (gx < 0 || gy < 0) continue;
+        const key = `${gy}:${gx}`;
+        cellMap.set(key, { gx, gy, p });
+      }
+
+      const cells = Array.from(cellMap.values()).map(({ gx, gy, p }) => ({
+        x: gx * cw,
+        y: gy * ch,
+        gx,
+        gy,
+        ch: PHRASE[gx % PHRASE.length],
+        rgb: p.rgb,
+        lightVal: p.lightVal
+      }));
+
+      glowCtx.setTransform(dpr * 0.5, 0, 0, dpr * 0.5, 0, 0);
+      glowCtx.clearRect(0, 0, W, H);
+      glowCtx.font = `700 ${ch}px ui-monospace, monospace`;
+      glowCtx.textBaseline = "top";
+
+      ctx.font = `700 ${ch}px ui-monospace, monospace`;
+      ctx.textBaseline = "top";
+
+      if (t < 11.8) {
+        for (const c of cells) {
+          ctx.fillStyle = `rgb(${c.rgb[0]},${c.rgb[1]},${c.rgb[2]})`;
+          ctx.fillText(c.ch, c.x, c.y);
+
+          if (c.lightVal > 0.56) {
+            glowCtx.fillStyle = `rgba(${c.rgb[0]},${c.rgb[1]},${c.rgb[2]},0.55)`;
+            glowCtx.fillText(c.ch, c.x, c.y);
+          }
+        }
+      } else {
+        if (!dissolveParticles) {
+          dissolveParticles = cells.map((c, idx) => {
+            const ang = ((idx * 2654435761) % 360) * (Math.PI / 180);
+            const spd = 20 + ((idx * 83) % 95);
+            return {
+              x: c.x,
+              y: c.y,
+              vx: Math.cos(ang) * spd + 12,
+              vy: Math.sin(ang) * spd - 14,
+              phase: (idx % 628) / 100,
+              ch: c.ch,
+              rgb: c.rgb
+            };
+          });
+        }
+        const dt = 1 / 60;
+        const alpha = clamp(1 - (t - 11.8) / 2.0, 0, 1);
+        for (const part of dissolveParticles) {
+          part.x += part.vx * dt;
+          part.y += (Math.sin(t * 2.8 + part.phase) * 14 + part.vy * 0.3) * dt;
+          if (alpha > 0.02) {
+            ctx.fillStyle = `rgba(${part.rgb[0]},${part.rgb[1]},${part.rgb[2]},${alpha.toFixed(2)})`;
+            ctx.fillText(part.ch, part.x, part.y);
+          }
+        }
+      }
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.filter = "blur(6px)";
+      ctx.drawImage(glowCanvas, 0, 0, W, H);
+      ctx.restore();
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
