@@ -90,32 +90,32 @@
     const codeView = document.getElementById("codeView");
 
     const WORD = "ятебялюблю";
-    // [число лепестков в слое, радиус/длина, раскрытие наружу]
+    // [число лепестков, длина лепестка, угол раскрытия в радианах]
     const LAYERS = [
-      [4, 0.30, 0.25],
-      [5, 0.48, 0.45],
-      [6, 0.68, 0.68],
-      [7, 0.88, 0.90],
-      [8, 1.08, 1.12]
+      [3, 0.42, 0.35],
+      [5, 0.68, 0.62],
+      [6, 0.94, 0.88],
+      [8, 1.18, 1.12],
+      [9, 1.42, 1.34]
     ];
 
     const CODE_SNIPPETS = [
 `    <span class="kw">def</span> <span class="fn">petal</span>(layer, i, u, v, bloom):
-        k, radius, spread = LAYERS[layer]
-        phi = <span class="num">2</span> * math.pi * i / k + layer * <span class="num">0.42</span>
-        cup = mix(<span class="num">0.18</span>, <span class="num">0.95</span>, ease(bloom)) * spread
-        width = radius * <span class="num">0.62</span> * math.sin(math.pi * u) ** <span class="num">0.75</span>
-        <span class="kw">return</span> rotate(phi, bowl(u, v, cup, width))`,
+        k, length, open_ang = LAYERS[layer]
+        phi = <span class="num">2</span> * math.pi * i / k + layer * <span class="num">0.48</span>
+        ang = mix(<span class="num">0.12</span>, open_ang, ease(bloom))
+        width = length * <span class="num">0.68</span> * math.sin(math.pi * u) ** <span class="num">0.72</span>
+        <span class="kw">return</span> rotate(phi, curve_petal(u, v, ang, width))`,
 `    <span class="kw">def</span> <span class="fn">shade</span>(normal, edge, light=(<span class="num">-0.4</span>, <span class="num">-0.75</span>, <span class="num">0.52</span>)):
         diffuse = max(<span class="num">0.0</span>, dot(normal, light))
-        rim = edge ** <span class="num">1.7</span> * <span class="num">0.55</span>
+        rim = edge ** <span class="num">1.8</span> * <span class="num">0.50</span>
         <span class="kw">return</span> <span class="num">0.14</span> + <span class="num">0.76</span> * diffuse + rim`,
 `    <span class="kw">def</span> <span class="fn">render</span>(screen, t):
         bloom = ease((t - <span class="num">0.5</span>) / <span class="num">4.0</span>)
         <span class="kw">for</span> layer <span class="kw">in</span> layers_back_to_front():
-            <span class="kw">for</span> u, v <span class="kw">in</span> petal_grid(<span class="num">15</span>, <span class="num">11</span>):
+            <span class="kw">for</span> u, v <span class="kw">in</span> petal_grid(<span class="num">16</span>, <span class="num">12</span>):
                 ch = <span class="str">"ятебялюблю"</span>[(gx + gy * <span class="num">3</span>) % <span class="num">10</span>]
-                screen.glow(radius=<span class="num">6</span>, strength=<span class="num">0.6</span>)`,
+                screen.glow(radius=<span class="num">6</span>, strength=<span class="num">0.55</span>)`,
 `    <span class="kw">def</span> <span class="fn">main</span>():
         screen = Screen(title=<span class="str">"я тебя люблю"</span>)
         <span class="kw">while</span> screen.open:
@@ -151,40 +151,40 @@
       return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     }
 
-    // Точка на чашеобразном лепестке: u in [0..1] от основания к краю, v in [-1..1] по ширине
+    // Каждый лепесток раскрывается радиально наружу и вверх с выраженным краем
     function petalPoint(layer, i, u, v, bloom) {
-      const [k, baseLen, spread] = LAYERS[layer];
+      const [k, baseLen, maxOpen] = LAYERS[layer];
       const b = ease(bloom);
-      const phi = (2 * Math.PI * i) / k + layer * 0.42 + b * 0.28;
+      const phi = (2 * Math.PI * i) / k + layer * 0.48 + b * 0.22;
 
-      const len = baseLen * (0.25 + 0.75 * b);
-      // Форма лепестка: сужается у основания и на кончике, расширяется к середине
-      const widthEnv = Math.pow(Math.sin(Math.PI * clamp(u, 0.04, 0.98)), 0.72);
-      const halfW = len * 0.58 * widthEnv;
+      const len = baseLen * (0.28 + 0.72 * b);
+      // Форма лепестка: округлый кончик и сужение к основанию
+      const tipShape = Math.pow(Math.sin(Math.PI * clamp(0.12 + 0.88 * u, 0.05, 0.99)), 0.68);
+      const halfW = len * 0.62 * tipShape;
 
-      // Загиб краёв лепестка вверх (чаша) и лёгкий отворот наружу на кончике
-      const edgeUp = Math.pow(Math.abs(v), 1.65) * 0.24 * len;
-      const curlBack = Math.pow(u, 2.2) * 0.22 * spread * b;
-      const arch = Math.sin(u * Math.PI) * (0.16 + 0.42 * spread * b);
+      const openAngle = mix(0.15, maxOpen, b);
+      const radialDist = u * len * Math.sin(openAngle);
+      const liftY = -u * len * Math.cos(openAngle) * 0.78 + Math.pow(u, 1.7) * 0.22 * len;
 
-      const r = u * len * (0.65 + 0.45 * spread * b);
+      // Лёгкий поперечный изгиб лепестка ("лодочка")
+      const cupY = (v * v - 0.35) * 0.16 * len * (0.4 + 0.6 * u);
       const localX = v * halfW;
-      const localY = -arch + edgeUp - curlBack + layer * 0.04 * b;
-      const localZ = r * (0.85 - 0.25 * u) - Math.abs(v) * 0.08 * len;
+      const localY = liftY + cupY;
+      const localZ = radialDist;
 
       const cp = Math.cos(phi), sp = Math.sin(phi);
       const x = localX * cp + localZ * sp;
       const z = -localX * sp + localZ * cp;
       const y = localY;
 
-      const edgeFactor = Math.max(Math.abs(v), u > 0.85 ? (u - 0.85) / 0.15 : 0);
+      const edgeDist = Math.max(Math.abs(v), u > 0.82 ? (u - 0.82) / 0.18 : 0);
       const n = normalize([
-        localX * 0.9 * cp + (arch + 0.35) * sp,
-        -0.75 + edgeUp * 1.4,
-        -localX * 0.9 * sp + (arch + 0.35) * cp
+        (localX * 0.8 + localZ * 0.45) * cp + (localZ * 0.8 - localX * 0.45) * sp,
+        -0.72 + cupY * 1.5,
+        -(localX * 0.8 + localZ * 0.45) * sp + (localZ * 0.8 - localX * 0.45) * cp
       ]);
 
-      return { pos: [x, y, z], normal: n, edge: clamp(edgeFactor, 0, 1) };
+      return { pos: [x, y, z], normal: n, edge: clamp(edgeDist, 0, 1) };
     }
 
     function project(pos, yaw) {
@@ -193,16 +193,15 @@
       const xr = x * cy + z * sy;
       const zr = -x * sy + z * cy;
 
-      // Наклон сверху-сбоку, чтобы было видно раскрытие цветка и слои лепестков
-      const pitch = 0.56;
+      const pitch = 0.62;
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
       const yr = y * cp - zr * sp;
       const zr2 = y * sp + zr * cp;
 
-      const scale = Math.min(W, H) * 0.46 / Math.max(0.6, 2.5 + zr2);
+      const scale = Math.min(W, H) * 0.58 / Math.max(0.7, 2.7 + zr2);
       return {
         sx: W * 0.5 + xr * scale,
-        sy: H * 0.40 + yr * scale,
+        sy: H * 0.41 + yr * scale,
         depth: zr2
       };
     }
@@ -210,14 +209,14 @@
     const LIGHT = normalize([-0.38, -0.78, 0.49]);
 
     function redColor(intensity, edge) {
-      const v = clamp(intensity + edge * 0.22, 0, 1.35);
+      const v = clamp(intensity + edge * 0.26, 0, 1.35);
       if (v < 0.45) {
         const k = v / 0.45;
-        return [Math.round(mix(48, 175, k)), Math.round(mix(2, 10, k)), Math.round(mix(8, 20, k))];
+        return [Math.round(mix(55, 180, k)), Math.round(mix(2, 10, k)), Math.round(mix(8, 20, k))];
       }
       if (v < 0.95) {
         const k = (v - 0.45) / 0.50;
-        return [Math.round(mix(175, 255, k)), Math.round(mix(10, 44, k)), Math.round(mix(20, 64, k))];
+        return [Math.round(mix(180, 255, k)), Math.round(mix(10, 44, k)), Math.round(mix(20, 64, k))];
       }
       const k = clamp((v - 0.95) / 0.40, 0, 1);
       return [255, Math.round(mix(44, 215, k)), Math.round(mix(64, 220, k))];
@@ -247,24 +246,23 @@
       ctx.fillStyle = "#050102";
       ctx.fillRect(0, 0, W, H);
 
-      const cw = 9;
-      const ch = 11;
-      const bloom = ease((t - 0.4) / 3.8);
-      const yaw = t * 0.42;
+      const cw = 11;
+      const ch = 13;
+      const bloom = ease((t - 0.5) / 4.0);
+      const yaw = t * 0.45;
 
-      // Собираем точки всех лепестков и сортируем по глубине (от дальних к ближним)
       const points = [];
       for (let layer = 0; layer < LAYERS.length; layer++) {
         const [k] = LAYERS[layer];
         for (let i = 0; i < k; i++) {
-          for (let iu = 0; iu < 15; iu++) {
-            const u = iu / 14;
-            for (let iv = 0; iv < 11; iv++) {
-              const v = (iv / 10) * 2 - 1;
+          for (let iu = 0; iu < 16; iu++) {
+            const u = iu / 15;
+            for (let iv = 0; iv < 12; iv++) {
+              const v = (iv / 11) * 2 - 1;
               const pData = petalPoint(layer, i, u, v, bloom);
               const pr = project(pData.pos, yaw);
               const diff = Math.max(0, dot(pData.normal, LIGHT));
-              const rim = Math.pow(pData.edge, 1.8) * 0.42;
+              const rim = Math.pow(pData.edge, 1.8) * 0.45;
               const intensity = (0.16 + 0.74 * diff + rim) * (0.55 + 0.45 * bloom);
               const rgb = redColor(intensity, pData.edge);
               points.push({
@@ -272,9 +270,6 @@
                 sy: pr.sy,
                 depth: pr.depth,
                 layer,
-                i,
-                iu,
-                iv,
                 rgb,
                 intensity
               });
@@ -283,20 +278,20 @@
         }
       }
 
+      // Рисуем от дальних точек к ближним, сохраняя только ближайшую точку на ячейку сетки
       points.sort((a, b) => b.depth - a.depth);
 
-      const glyphs = [];
-      const seenCells = new Map();
+      const cellBest = new Map();
       for (const pt of points) {
         const gx = Math.floor(pt.sx / cw);
         const gy = Math.floor(pt.sy / ch);
         const key = `${gy}:${gx}`;
-        // Позволяем ближним лепесткам перекрывать дальние, но не затирать соседей
-        const prevDepth = seenCells.get(key);
-        if (prevDepth !== undefined && pt.depth > prevDepth + 0.08) continue;
-        seenCells.set(key, pt.depth);
+        cellBest.set(key, { gx, gy, pt });
+      }
 
-        const chGlyph = WORD[(gx + gy * 2 + pt.layer) % WORD.length];
+      const glyphs = [];
+      for (const { gx, gy, pt } of cellBest.values()) {
+        const chGlyph = WORD[(gx + gy * 3 + pt.layer) % WORD.length];
         glyphs.push({
           x: gx * cw,
           y: gy * ch,
@@ -348,26 +343,3 @@
           p.y += Math.sin(t * 3 + p.phase) * 16 * dt + p.vy * dt * 0.35;
           if (fadeFactor > 0.02) {
             const col = `rgba(${p.rgb[0]},${p.rgb[1]},${p.rgb[2]},${fadeFactor.toFixed(2)})`;
-            ctx.fillStyle = col;
-            ctx.fillText(p.ch, p.x, p.y);
-            if (fadeFactor > 0.35) {
-              glowCtx.fillStyle = `rgba(${p.rgb[0]},${p.rgb[1]},${p.rgb[2]},${(fadeFactor * 0.45).toFixed(2)})`;
-              glowCtx.fillText(p.ch, p.x, p.y);
-            }
-          }
-        }
-      }
-
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.filter = "blur(6px)";
-      ctx.drawImage(glowCanvas, 0, 0, W, H);
-      ctx.restore();
-
-      requestAnimationFrame(frame);
-    }
-
-    requestAnimationFrame(frame);
-  </script>
-</body>
-</html>
